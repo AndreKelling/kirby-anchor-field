@@ -1,4 +1,5 @@
 <?php
+use Kirby\Cms\Blocks;
 use Kirby\Exception\Exception as KirbyException;
 
 Kirby::plugin('andrekelling/kirby-anchor-field', [
@@ -20,9 +21,15 @@ Kirby::plugin('andrekelling/kirby-anchor-field', [
             return; // skip validation for optional empty fields
           }
           $count = 0;
-          // Use submitted request data, not saved model data
-          $blocks = kirby()->request()->data()['blocks'];
-          if (!is_array($blocks) || empty($blocks) || !isset($blocks[0]['type'], $blocks[0]['content'])) {
+          $requestData = kirby()->request()->data();
+          $blocks = array_key_exists('blocks', $requestData)
+            ? $requestData['blocks']
+            : $this->model()->content('current')->get('blocks')->value();
+          if (is_array($blocks) === false && is_string($blocks) === false && $blocks !== null) {
+            return;
+          }
+          $blocks = Blocks::parse($blocks);
+          if (empty($blocks) || !isset($blocks[0]['type'], $blocks[0]['content'])) {
             return;
           }
           foreach ($blocks as $block) {
